@@ -128,8 +128,10 @@ change it in the PanelWorks designer with `./manage.sh panel designer`.
 
 ## Let an AI assistant check your sensors
 
-telemetry-mcp is a read-only [MCP](https://modelcontextprotocol.io) server. It can't change
-anything; it can answer questions like *"is the garage sensor still reporting?"* or *"why is the
+telemetry-mcp is a read-only [MCP](https://modelcontextprotocol.io) server: your assistant's eyes.
+It can't change anything, so looking can never break anything. (When your assistant builds a
+project, it does that through this package's install scripts, which you can read and which log
+every change, not through telemetry-mcp.) It can answer questions like *"is the garage sensor still reporting?"* or *"why is the
 humidity graph empty?"* by checking MQTT, Node-RED, InfluxDB and Grafana in turn.
 
 For Claude Code, run on your computer (use the `MCP_TOKEN` from `./manage.sh passwords`):

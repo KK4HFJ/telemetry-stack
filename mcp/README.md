@@ -7,7 +7,10 @@ Ask *"what's the shed temperature been doing this week?"* or *"why did this Graf
 flat?"*. It finds the MQTT topic, the Node-RED flow, the InfluxDB measurement and the dashboard
 panel for you, then checks each stage in turn and names the first one that's broken.
 
-- **Read-only.** It can't publish, deploy, write or change anything in your stack.
+- **Read-only.** It can't publish, deploy, write or change anything in your stack. It's your
+  assistant's eyes, so investigating can never break anything; making changes stays with you, or
+  with scripts you can read (in [telemetry-stack](https://github.com/KK4HFJ/telemetry-stack), the
+  install scripts the assistant runs with you).
 - **Use what you run.** Every service is optional: give it only the ones you have.
 - **No dependencies to install.** One file, Node.js 20 or newer. Or a Docker image.
 

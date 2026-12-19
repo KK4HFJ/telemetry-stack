@@ -4,7 +4,9 @@ An MCP server that treats your **MQTT → Node-RED → InfluxDB → Grafana** st
 
 Ask *"what's the shed temperature been doing?"* or *"why did this panel go flat?"* and it finds the topic, flow, measurement and dashboard for you, then checks each stage in turn.
 
-**Status:** 0.1, read-only MVP. It can't change anything in your stack.
+**Status:** 0.2, read-only. It can't change anything in your stack: it's the AI's eyes, so
+investigating can never break anything. In telemetry-stack, building is done by the package's
+install scripts, which the AI runs with the user and which log every change.
 
 ## Tools
 
@@ -98,7 +100,7 @@ node scripts/smoke.mjs pipeline_check '{"pipeline":"env"}'    # call any tool
 1. ✅ Discover + query + diagnose (read-only)
 2. Build: `sensor_add` with plan → apply, `panel_add`, `alert_set`, `sensor_retire`, behind `--allow-write`
 3. InfluxDB 3 (SQL), and Grafana SQL datasources (Postgres) for lineage
-4. Streamable HTTP transport for remote use
+4. ✅ Streamable HTTP transport for remote use
 
 ## License
 

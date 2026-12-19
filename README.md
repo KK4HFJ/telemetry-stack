@@ -27,7 +27,9 @@ you learn home automation from your own projects instead of getting a black box.
   and `remove` included.
 - **telemetry-mcp:** an MCP server that lets the assistant see the whole pipeline at once
   (which sensor feeds which flow, measurement and dashboard) and find the first broken stage.
-  See [docs/telemetry-mcp.md](docs/telemetry-mcp.md).
+  It's read-only on purpose: it's the assistant's eyes, so looking can never break anything.
+  Building is done by the package's own install scripts, which the assistant runs on the Pi with
+  you, and every change they make is logged. See [docs/telemetry-mcp.md](docs/telemetry-mcp.md).
 
 ## Get started
 
