@@ -1,0 +1,56 @@
+{
+  "name": "DoorAlarm",
+  "caption": "Door alarm",
+  "width": 380,
+  "height": 430,
+  "code": "DoorAlarm.py",
+  "web": {"port": "${PANEL_PORT:-8091}", "pin": "${PANEL_PIN}", "readonly": false},
+  "mqtt": {
+    "broker": "${PW_MQTT_HOST:-127.0.0.1}",
+    "port": "${PW_MQTT_PORT:-1883}",
+    "username": "${PW_MQTT_USER}",
+    "password": "${PW_MQTT_PASS}"
+  },
+  "objects": {
+    "shpState":  {"type": "Shape", "Shape": "Oval", "FillColor": "gray",
+                  "Left": 15, "Top": 15, "Width": 40, "Height": 40,
+                  "subscribe": {"FillColor": {"topic": "@DEV@/alarm/state",
+                    "map": {"disarmed": "gray", "exit_delay": "gold", "armed": "lime green",
+                            "entry_delay": "orange", "alarm": "red", "*": "gray"}}}},
+    "lblState":  {"type": "Label", "Caption": "Alarm: ?", "FontBold": true, "FontSize": 14,
+                  "Left": 65, "Top": 22, "Width": 300, "Height": 26,
+                  "subscribe": {"Caption": {"topic": "@DEV@/alarm/state",
+                    "map": {"disarmed": "Disarmed", "exit_delay": "Arming: leave now",
+                            "armed": "Armed", "entry_delay": "Door opened: disarm now!",
+                            "alarm": "ALARM sounding"}}}},
+
+    "shpDoor":   {"type": "Shape", "Shape": "Rectangle", "FillColor": "gray",
+                  "Left": 15, "Top": 70, "Width": 20, "Height": 20,
+                  "subscribe": {"FillColor": {"topic": "@DEV@/door",
+                    "map": {"closed": "lime green", "open": "orange"}}}},
+    "lblDoor":   {"type": "Label", "Caption": "Door: ?",
+                  "Left": 45, "Top": 70, "Width": 150, "Height": 22,
+                  "subscribe": {"Caption": {"topic": "@DEV@/door", "format": "Door: {}"}}},
+    "lblSensor": {"type": "Label", "Caption": "Sensor: ?", "Alignment": "Right",
+                  "Left": 200, "Top": 70, "Width": 165, "Height": 22,
+                  "subscribe": {"Caption": {"topic": "@DEV@/status", "format": "Sensor: {}"}}},
+
+    "cmdArm":    {"type": "CommandButton", "Caption": "Arm (@EXIT_S@ s to leave)",
+                  "Left": 15, "Top": 105, "Width": 350, "Height": 40,
+                  "publish": {"Click": {"topic": "@DEV@/alarm/set", "payload": "arm:panel"}}},
+    "cmdDisarm": {"type": "CommandButton", "Caption": "Disarm",
+                  "Left": 15, "Top": 152, "Width": 350, "Height": 40,
+                  "publish": {"Click": {"topic": "@DEV@/alarm/set", "payload": "disarm:panel"}}},
+    "cmdSilence":{"type": "CommandButton", "Caption": "Silence buzzer (stay armed)",
+                  "Left": 15, "Top": 199, "Width": 350, "Height": 40,
+                  "publish": {"Click": {"topic": "@DEV@/alarm/set", "payload": "silence:panel"}}},
+
+    "lblLog":    {"type": "Label", "Caption": "Recent events", "FontBold": true,
+                  "Left": 15, "Top": 252, "Width": 200, "Height": 20},
+    "lstLog":    {"type": "ListBox", "Left": 15, "Top": 274, "Width": 350, "Height": 140},
+    "mqttMon":   {"type": "MQTT", "Broker": "${PW_MQTT_HOST:-127.0.0.1}", "Port": "${PW_MQTT_PORT:-1883}",
+                  "Username": "${PW_MQTT_USER}", "Password": "${PW_MQTT_PASS}",
+                  "Subscriptions": ["@DEV@/alarm/state", "@DEV@/alarm/ends", "@DEV@/door", "@DEV@/status"]},
+    "tmrCount":  {"type": "Timer", "Interval": 500, "Enabled": true}
+  }
+}

@@ -1,0 +1,157 @@
+# telemetry stack: MQTT → Node-RED → InfluxDB → Grafana, plus telemetry-mcp.
+# Don't edit values here: install.sh writes them to .env next to this file.
+name: ${COMPOSE_PROJECT_NAME:-telemetry}
+
+services:
+  mosquitto:
+    image: ${MOSQUITTO_IMAGE:-eclipse-mosquitto:2}
+    restart: unless-stopped
+    ports:
+      - "${MQTT_PORT:-1883}:1883"
+    volumes:
+      - ./mosquitto/config:/mosquitto/config
+      - mosquitto-data:/mosquitto/data
+
+  influxdb:
+    image: ${INFLUXDB_IMAGE:-influxdb:2}
+    restart: unless-stopped
+    ports:
+      - "${INFLUX_PORT:-8086}:8086"
+    environment:
+      DOCKER_INFLUXDB_INIT_MODE: setup
+      DOCKER_INFLUXDB_INIT_USERNAME: admin
+      DOCKER_INFLUXDB_INIT_PASSWORD: ${INFLUX_ADMIN_PASSWORD}
+      DOCKER_INFLUXDB_INIT_ORG: ${INFLUX_ORG:-home}
+      DOCKER_INFLUXDB_INIT_BUCKET: ${INFLUX_BUCKET:-sensors}
+      DOCKER_INFLUXDB_INIT_RETENTION: ${INFLUX_RETENTION:-365d}
+      DOCKER_INFLUXDB_INIT_ADMIN_TOKEN: ${INFLUX_ADMIN_TOKEN}
+    volumes:
+      - influxdb-data:/var/lib/influxdb2
+      - influxdb-config:/etc/influxdb2
+
+  grafana:
+    image: ${GRAFANA_IMAGE:-grafana/grafana:latest}
+    restart: unless-stopped
+    depends_on: [influxdb]
+    ports:
+      - "${GRAFANA_PORT:-3000}:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      # Used by provisioning/datasources/influxdb.yaml
+      INFLUX_ORG: ${INFLUX_ORG:-home}
+      INFLUX_BUCKET: ${INFLUX_BUCKET:-sensors}
+      INFLUX_READ_TOKEN: ${INFLUX_READ_TOKEN}
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/etc/grafana/dashboards:ro
+
+  nodered:
+    image: ${NODERED_IMAGE:-nodered/node-red:latest}
+    restart: unless-stopped
+    depends_on: [mosquitto, influxdb]
+    ports:
+      - "${NODERED_PORT:-1880}:1880"
+    environment:
+      TZ: ${TZ:-Etc/UTC}
+      NODE_RED_CREDENTIAL_SECRET: ${NODERED_CREDENTIAL_SECRET}
+      NODERED_ADMIN_USER: admin
+      NODERED_ADMIN_PASSWORD: ${NODERED_ADMIN_PASSWORD}
+      NODERED_READER_USER: telemetry-mcp
+      NODERED_READER_PASSWORD: ${NODERED_READER_PASSWORD}
+      # Used once by nodered/seed.mjs to create the starter flows
+      MQTT_STACK_USER: stack
+      MQTT_STACK_PASSWORD: ${MQTT_STACK_PASSWORD}
+      INFLUX_ORG: ${INFLUX_ORG:-home}
+      INFLUX_BUCKET: ${INFLUX_BUCKET:-sensors}
+      INFLUX_WRITE_TOKEN: ${INFLUX_WRITE_TOKEN}
+      TOPIC_PREFIX: ${TOPIC_PREFIX:-sensors}
+      DEMO_SENSOR: ${DEMO_SENSOR:-yes}
+    volumes:
+      - nodered-data:/data
+      - ./nodered/settings.js:/data/settings.js:ro
+      - ./nodered/seed.mjs:/seed/seed.mjs:ro
+
+  telemetry-mcp:
+    # Reuses the Node-RED image (it already has Node.js), so nothing extra to download.
+    image: ${NODERED_IMAGE:-nodered/node-red:latest}
+    restart: unless-stopped
+    depends_on: [mosquitto, influxdb, grafana, nodered]
+    entrypoint: ["node", "/app/telemetry-mcp.mjs"]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3100/healthz').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    ports:
+      - "${MCP_PORT:-3100}:3100"
+    environment:
+      TELEMETRY_HTTP_PORT: "3100"
+      TELEMETRY_HTTP_TOKEN: ${MCP_TOKEN}
+      TELEMETRY_STALE_AFTER: ${TELEMETRY_STALE_AFTER:-1h}
+      MQTT_URL: mqtt://mosquitto:1883
+      MQTT_USERNAME: stack
+      MQTT_PASSWORD: ${MQTT_STACK_PASSWORD}
+      NODERED_URL: http://nodered:1880
+      NODERED_USERNAME: telemetry-mcp
+      NODERED_PASSWORD: ${NODERED_READER_PASSWORD}
+      INFLUX_URL: http://influxdb:8086
+      INFLUX_ORG: ${INFLUX_ORG:-home}
+      INFLUX_TOKEN: ${INFLUX_READ_TOKEN}
+      GRAFANA_URL: http://grafana:3000
+      GRAFANA_TOKEN: ${GRAFANA_MCP_TOKEN}
+    volumes:
+      - ./telemetry-mcp:/app:ro
+
+  # ---- optional extras: started only when their profile is listed in COMPOSE_PROFILES (.env) ----
+  ntfy:
+    # Phone notifications from your own Pi (extras/ntfy.sh sets it up). Profile: ntfy
+    profiles: [ntfy]
+    image: ${NTFY_IMAGE:-binwiederhier/ntfy:latest}
+    command: serve
+    restart: unless-stopped
+    ports:
+      - "${NTFY_PORT:-2586}:80"
+    environment:
+      TZ: ${TZ:-Etc/UTC}
+    volumes:
+      - ./ntfy/server.yml:/etc/ntfy/server.yml:ro
+      - ntfy-data:/var/lib/ntfy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --tries=1 -O- http://127.0.0.1:80/v1/health | grep -q '\"healthy\":true'"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+
+  n8n:
+    # Workflows that reach outside the house: calendars, email, web services (extras/n8n.sh). Profile: n8n
+    profiles: [n8n]
+    image: ${N8N_IMAGE:-docker.n8n.io/n8nio/n8n:latest}
+    restart: unless-stopped
+    depends_on: [mosquitto]
+    ports:
+      - "${N8N_PORT:-5678}:5678"
+    environment:
+      TZ: ${TZ:-Etc/UTC}
+      GENERIC_TIMEZONE: ${TZ:-Etc/UTC}
+      N8N_ENCRYPTION_KEY: ${N8N_ENCRYPTION_KEY:-}
+      # Plain http on your own network: without this, n8n refuses logins from other computers.
+      N8N_SECURE_COOKIE: "false"
+      N8N_DIAGNOSTICS_ENABLED: "false"
+      N8N_PERSONALIZATION_ENABLED: "false"
+      N8N_RUNNERS_ENABLED: "true"
+    volumes:
+      - n8n-data:/home/node/.n8n
+
+volumes:
+  mosquitto-data:
+  influxdb-data:
+  influxdb-config:
+  grafana-data:
+  nodered-data:
+  ntfy-data:
+  n8n-data:

@@ -1,0 +1,124 @@
+{
+  "name": "Door alarm: Away from Google Calendar",
+  "nodes": [
+    {
+      "id": "0c8d4c83-769b-4165-b3c9-859a7db617a9",
+      "name": "Every 5 minutes",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 5
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "903397bf-14c5-4e85-87f2-9b68ecf2d27c",
+      "name": "Events happening now",
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.3,
+      "position": [
+        272,
+        0
+      ],
+      "parameters": {
+        "resource": "event",
+        "operation": "getAll",
+        "calendar": {
+          "__rl": true,
+          "mode": "list",
+          "value": "primary",
+          "cachedResultName": "primary"
+        },
+        "returnAll": true,
+        "timeMin": "={{ $now.toISO() }}",
+        "timeMax": "={{ $now.plus({ minutes: 1 }).toISO() }}",
+        "options": {
+          "query": "Away",
+          "recurringEventHandling": "expand"
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "6eeacd9e-beb1-4adc-b5cb-68f25718577c",
+      "name": "Away now? (title contains Away)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        496,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// away = \"on\" if any event happening now has the word \"away\" in its title, else \"off\".\n// The calendar search also matches words in descriptions, so the title is checked here.\nconst titles = $input.all().map(i => i.json.summary).filter(Boolean);\nconst hits = titles.filter(t => /\\baway\\b/i.test(t));\nreturn [{ json: { away: hits.length ? 'on' : 'off', events: hits } }];"
+      }
+    },
+    {
+      "id": "a3041d36-271c-4cb7-bc73-c66660c87959",
+      "name": "Tell the alarm (MQTT)",
+      "type": "n8n-nodes-base.mqtt",
+      "typeVersion": 1,
+      "position": [
+        720,
+        0
+      ],
+      "parameters": {
+        "topic": "@DEV@/schedule/away",
+        "sendInputData": false,
+        "message": "={{ $json.away }}",
+        "options": {
+          "qos": 1,
+          "retain": true
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Every 5 minutes": {
+      "main": [
+        [
+          {
+            "node": "Events happening now",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Events happening now": {
+      "main": [
+        [
+          {
+            "node": "Away now? (title contains Away)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Away now? (title contains Away)": {
+      "main": [
+        [
+          {
+            "node": "Tell the alarm (MQTT)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
