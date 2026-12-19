@@ -68,6 +68,7 @@ this package is that you understand what you built, not just that it works.
 | `projects/door-alarm/` | The first sample project, plus `example/` with the records of its first build |
 | `projects/fridge-monitor/` | The second sample: a waterproof probe, an alert when the fridge stays too warm or the sensor goes quiet, and a temperature graph |
 | `src/`, `test/` | telemetry-mcp, the MCP server ([docs](docs/telemetry-mcp.md)) |
+| `mcp/` | telemetry-mcp on its own, for people with their own stack: npm README, Dockerfile, MCP Registry entry |
 | `firmware/` | The demo ESP32 sensor |
 | `scripts/` | Building the package (`make-package.sh`) and test helpers |
 
