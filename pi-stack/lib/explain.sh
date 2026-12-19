@@ -1,3 +1,4 @@
+# shellcheck shell=bash
 # Writes docs/how-this-was-built.md: a plain-language record of every step the installer took on
 # this computer, the tool that did it, why, and the command, so the install is not a black box.
 # Passwords and tokens never go in it: commands show <PLACEHOLDERS> instead.

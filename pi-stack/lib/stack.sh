@@ -1,3 +1,4 @@
+# shellcheck shell=bash
 # Shared helpers for the scripts in extras/ and projects/: settings in .env, Docker Compose, messages.
 # Source it after setting STACK to the stack folder.
 ENV_FILE="$STACK/.env"
