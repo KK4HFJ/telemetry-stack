@@ -11,8 +11,10 @@ rm -rf "$out/.env" "$out/mosquitto/config/passwd" "$out"/grafana/dashboards/*.js
 # the project builder (playbook + toolbox) and the sample projects
 cp -r project-builder "$out/project-builder"
 mkdir -p "$out/projects"
-cp -r projects/door-alarm "$out/projects/door-alarm"
-rm -rf "$out/projects/door-alarm/generated" "$out/projects/door-alarm/settings.env"
+for p in door-alarm fridge-monitor; do
+  cp -r "projects/$p" "$out/projects/$p"
+  rm -rf "$out/projects/$p/generated" "$out/projects/$p/settings.env"
+done
 find "$out/projects" -name secrets.h -delete
 cp bundle/telemetry-mcp.mjs "$out/telemetry-mcp/"
 cp -r firmware/esp32-lab-sensor "$out/firmware/"

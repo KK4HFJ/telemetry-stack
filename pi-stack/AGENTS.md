@@ -21,6 +21,7 @@ This folder is the whole package. Read this file first, then whichever file each
 | `docs/how-this-was-built.md` | Written by the installer on their Pi: every step, the tool and why |
 | `project-builder/` | **The playbook** for building a project (`SKILL.md`) and the tools it can use (`TOOLBOX.md`) |
 | `projects/door-alarm/` | A finished sample project: brief, wiring, firmware, Node-RED logic, panel, install script, and the full write-up of how it was built |
+| `projects/fridge-monitor/` | A smaller sample: a temperature probe, a limit with a delay, a quiet-sensor alert, and a Grafana graph with the limit line |
 | `telemetry-mcp/` | An MCP server that lets you see the whole data path (MQTT → Node-RED → InfluxDB → Grafana) and find where it breaks |
 
 ## How you reach the Pi
@@ -92,7 +93,9 @@ for any assistant. In short:
 **interview** → **brief** (user approves) → **hardware** → **assembly**, one checked wire at a time →
 **firmware** → **backend** → **test with the user** → **write-up**
 
-If they don't have an idea yet, offer the **door alarm** in `projects/door-alarm/`. Still run the
+If they don't have an idea yet, offer one of the two samples: the **fridge monitor** in
+`projects/fridge-monitor/` (the easier start: one probe, one resistor, no soldering; read its
+`AGENTS.md`), or the **door alarm** in `projects/door-alarm/`. For the door alarm, still run the
 interview: the sample code takes its settings from `settings.env`, so their answers change how it
 behaves. The questions are:
 - which delays

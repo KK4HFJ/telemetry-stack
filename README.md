@@ -57,7 +57,8 @@ real examples. And see what a finished write-up looks like:
 |---|---|
 | `pi-stack/` | The Pi package: installer, `manage.sh`, extras (ntfy, n8n, PanelWorks, ESP32 tools), `AGENTS.md` |
 | `project-builder/` | The interview-to-write-up playbook (`SKILL.md`) and the toolbox |
-| `projects/door-alarm/` | The sample project, plus `example/` with the records of its first build |
+| `projects/door-alarm/` | The first sample project, plus `example/` with the records of its first build |
+| `projects/fridge-monitor/` | The second sample: a waterproof probe, an alert when the fridge stays too warm or the sensor goes quiet, and a temperature graph |
 | `src/`, `test/` | telemetry-mcp, the MCP server ([docs](docs/telemetry-mcp.md)) |
 | `firmware/` | The demo ESP32 sensor |
 | `scripts/` | Building the package (`make-package.sh`) and test helpers |

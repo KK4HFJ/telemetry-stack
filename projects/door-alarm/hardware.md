@@ -5,7 +5,7 @@
 | Part | You have | Why this one | To buy one (prices from pcbparts, 18 Dec 2026) |
 |---|---|---|---|
 | ESP32 classic dev board (CP2102 USB) | yes, on a breadboard | Wi-Fi built in, 3.3 V inputs with internal pull-ups, cheap | Any "ESP32-WROOM-32 DevKit" board |
-| Door switch, MC-38 style (switch half + magnet half, wired) | yes | A reed switch in a case made to screw onto a door and frame; no power needed, contacts close when the magnet is near | MC-38 wired door sensors, sold in packs of 4 for about $8 (for example DIYables on Amazon, which come with screw tabs and adhesive pads); bare reed switch: Littelfuse FLEX-14-10-15, LCSC C5440765, about $0.50 |
+| Door switch, MC-38 style (switch half + magnet half, wired) | yes | A reed switch in a case made to screw onto a door and frame; no power needed, contacts close when the magnet is near | MC-38 wired door sensors, sold in packs of 4 for about $8 (for example the [DIYables 4-pack](https://link.amazon/B05ffBOUg)\*, which come with screw tabs and adhesive pads); bare reed switch: Littelfuse FLEX-14-10-15, LCSC C5440765, about $0.50 |
 | Active buzzer module, 3 pins | yes (pins `-, +, S`, beeps on HIGH; it came in the [ELEGOO 37-in-1 Sensor Modules Kit](https://link.amazon/B06YumEFm)\*, about $35, which has many other sensors for later projects) | Loud enough indoors and easy to wire | Active buzzer modules with pins `GND, I/O, VCC`, sold in packs of 5 for about $7 (for example Chiffonade on Amazon). These beep on **LOW** (the board says "低电平触发", low-level trigger, and has an S8550 transistor), so they need the firmware setting below. Bare active buzzer, 3 V: HNB09A03, LCSC C96102, about $0.23 (needs a transistor) |
 | Jumper wires, breadboard | yes | | |
 
