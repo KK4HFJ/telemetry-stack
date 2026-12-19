@@ -1,0 +1,32 @@
+# Builds the telemetry-mcp Docker image (amd64 + arm64, so it runs on a Pi) and pushes it to
+# ghcr.io/kk4hfj/telemetry-mcp with the package.json version and "latest".
+# Runs only when started by hand: Actions → "Publish telemetry-mcp image" → Run workflow.
+name: Publish telemetry-mcp image
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  packages: write
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci && npm test && npm run bundle
+      - id: v
+        run: echo "version=$(node -p 'require("./package.json").version')" >> "$GITHUB_OUTPUT"
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with: { registry: ghcr.io, username: "${{ github.actor }}", password: "${{ secrets.GITHUB_TOKEN }}" }
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: mcp/Dockerfile
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: |
+            ghcr.io/kk4hfj/telemetry-mcp:${{ steps.v.outputs.version }}
+            ghcr.io/kk4hfj/telemetry-mcp:latest
