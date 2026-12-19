@@ -44,7 +44,7 @@ if (msg.topic === `${DEV}/env`) {
     out.push([phone(`${NAME}: probe not reading`, "The ESP32 is on, but the temperature probe isn't answering. Check its wires and the resistor.", 4, ["warning"]), log("probe_error")]);
   } else if (s === "online" && st.probe) {
     st.probe = false;
-    out.push([null, log("probe_ok")]);
+    out.push([phone(`${NAME}: probe reading again`, "The temperature probe is answering again.", 3, ["white_check_mark"]), log("probe_ok")]);
   }
 }
 // time-based checks, on every message (a reading or the tick)
@@ -53,7 +53,8 @@ if (msg.topic === `${DEV}/env`) {
     st.warm = true;
     out.push([phone(`${NAME} is too warm: ${fmt(st.temp)}`, `Above ${LIMIT_C} °C for ${mins(now - st.over)} min. Is the door shut? Is it on?`, 5, ["rotating_light", "thermometer"]), log("too_warm", { temp_c: st.temp })]);
   }
-  if (msg.topic === "tick" && !st.quiet && now - st.seen >= QUIET_MS) {
+  // not while the probe is faulty: the board is fine and has said so, it just has no reading to send
+  if (msg.topic === "tick" && !st.quiet && !st.probe && now - st.seen >= QUIET_MS) {
     st.quiet = true;
     out.push([phone(`${NAME}: no readings`, `Nothing for ${mins(now - st.seen)} min (last ${fmt(st.temp)}). Power cut, Wi-Fi, or the board?`, 4, ["warning"]), log("no_readings")]);
   }

@@ -27,7 +27,7 @@ const safe =
 
 export function createServer(cfg: Config): McpServer {
   const c = makeClients(cfg);
-  const server = new McpServer({ name: "telemetry-mcp", version: "0.1.0" });
+  const server = new McpServer({ name: "telemetry-mcp", version: "0.2.0" });
 
   const needInflux = () => {
     if (!c.influx) throw new Error("InfluxDB isn't configured. Set INFLUX_URL, INFLUX_TOKEN and INFLUX_ORG.");

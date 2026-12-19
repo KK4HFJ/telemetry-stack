@@ -14,15 +14,23 @@ see data straight away.
 
 ## The easiest way: let your AI assistant drive
 
-Copy this folder to your Pi, open your AI assistant (Claude Code, or any assistant that can run
+Download it on your Pi (the commands are under [Install](#install) below), open your AI assistant (Claude Code, or any assistant that can run
 commands on the Pi), and say:
 
 > Read AGENTS.md in this folder, then help me set up this stack and build my first project.
 
 It will check your Pi, install the stack with you, interview you about a project (or offer the
-sample **door alarm** in `projects/door-alarm/`), help you wire and flash the device, build the
+samples: the **fridge monitor** in `projects/fridge-monitor/`, the easier start, or the
+**door alarm** in `projects/door-alarm/`), help you wire and flash the device, build the
 backend, test it with you, and write up **how your project was built**, so you learn each part
 instead of getting a black box. `docs/asking-for-a-project.md` shows how to ask for a good project.
+
+**If something doesn't make sense, ask your AI.** Every part of this package is written down:
+what each piece does, why it was built that way, and what went wrong along the way. That means
+your assistant can explain any of it, at whatever level suits you. Ask about a step in your
+project's write-up, a word you haven't met, why a wire goes where it does, or what one line of
+code is for, and keep asking until it makes sense. There are no silly questions: the point of
+this package is that you understand what you built, not just that it works.
 
 Optional extras the projects use: **ntfy** (phone notifications), **n8n** (calendars, email, web
 services), **PanelWorks** (control panels on your phone) and **ESP32 tools** (flash boards from the Pi).
@@ -47,7 +55,8 @@ services), **PanelWorks** (control panels on your phone) and **ESP32 tools** (fl
 On the Pi:
 
 ```bash
-tar -xzf telemetry-stack-0.1.0.tar.gz
+curl -LO https://github.com/KK4HFJ/telemetry-stack/releases/latest/download/telemetry-stack.tar.gz
+tar -xzf telemetry-stack.tar.gz
 cd telemetry-stack
 ./install.sh
 ```
@@ -99,7 +108,8 @@ yes at the end of the install), plug an ESP32 into the Pi, then:
 ```
 
 Short of bandwidth? Skip the compiler: compile in the Arduino IDE on your PC (board *ESP32 Dev Module*,
-libraries PubSubClient and ArduinoJson, *Sketch → Export Compiled Binary*), copy the `.merged.bin` to the
+the libraries listed at the top of the sketch: PubSubClient and ArduinoJson 7, plus OneWire
+and DallasTemperature for the fridge monitor; *Sketch → Export Compiled Binary*), copy the `.merged.bin` to the
 Pi and run `./manage.sh esp32 flash file.merged.bin`. Only USB chips used on ESP32 boards are picked
 automatically, so a 3D printer or other serial device on the Pi is never touched.
 

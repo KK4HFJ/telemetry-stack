@@ -90,7 +90,7 @@
         "x": 8,
         "y": 0
       },
-      "description": "Since midnight, Pi time.",
+      "description": "Since midnight, in the Pi's time zone.",
       "fieldConfig": {
         "defaults": {
           "unit": "celsius",
@@ -134,7 +134,7 @@
             "type": "influxdb",
             "uid": "__DS_UID__"
           },
-          "query": "from(bucket: \"__BUCKET__\")\n  |> range(start: today())\n  |> filter(fn: (r) => r._measurement == \"env\" and r.device == \"__DEVICE__\" and r._field == \"temp_c\")\n  |> min()\n  |> keep(columns: [\"_time\", \"_value\"])"
+          "query": "import \"timezone\"\noption location = timezone.location(name: \"__TZ__\")\nfrom(bucket: \"__BUCKET__\")\n  |> range(start: today())\n  |> filter(fn: (r) => r._measurement == \"env\" and r.device == \"__DEVICE__\" and r._field == \"temp_c\")\n  |> min()\n  |> keep(columns: [\"_time\", \"_value\"])"
         }
       ]
     },
@@ -196,7 +196,7 @@
             "type": "influxdb",
             "uid": "__DS_UID__"
           },
-          "query": "from(bucket: \"__BUCKET__\")\n  |> range(start: today())\n  |> filter(fn: (r) => r._measurement == \"env\" and r.device == \"__DEVICE__\" and r._field == \"temp_c\")\n  |> max()\n  |> keep(columns: [\"_time\", \"_value\"])"
+          "query": "import \"timezone\"\noption location = timezone.location(name: \"__TZ__\")\nfrom(bucket: \"__BUCKET__\")\n  |> range(start: today())\n  |> filter(fn: (r) => r._measurement == \"env\" and r.device == \"__DEVICE__\" and r._field == \"temp_c\")\n  |> max()\n  |> keep(columns: [\"_time\", \"_value\"])"
         }
       ]
     },
@@ -386,6 +386,18 @@
           "show": false
         }
       },
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "indexByName": {
+              "When": 0,
+              "What happened": 1,
+              "Temperature": 2
+            }
+          }
+        }
+      ],
       "targets": [
         {
           "refId": "A",

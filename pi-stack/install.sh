@@ -18,7 +18,7 @@
 #
 # Settings you can override (also saved in .env for next time):
 #   MQTT_PORT=1883 NODERED_PORT=1880 INFLUX_PORT=8086 GRAFANA_PORT=3000 MCP_PORT=3100
-#   INFLUX_ORG=home INFLUX_BUCKET=sensors TOPIC_PREFIX=sensors TZ=Europe/London
+#   INFLUX_ORG=home INFLUX_BUCKET=sensors TOPIC_PREFIX=sensors TZ=<this Pi's own time zone>
 #   NTFY_PORT=2586 N8N_PORT=5678
 #   COMPOSE_PROJECT_NAME=telemetry   change it to run a second, separate copy on the same computer
 set -euo pipefail
@@ -311,8 +311,8 @@ EOF
 cat <<EOF
 
   Connect Claude Code to telemetry-mcp (run this on your computer, not the Pi):
-    claude mcp add --transport http telemetry http://$ip:$MCP_PORT/mcp --header "Authorization: Bearer \$TOKEN"
-  where \$TOKEN is the MCP_TOKEN shown by ./manage.sh passwords
+    claude mcp add --transport http telemetry http://$ip:$MCP_PORT/mcp --header "Authorization: Bearer YOUR-MCP-TOKEN"
+  replacing YOUR-MCP-TOKEN with the MCP_TOKEN shown by ./manage.sh passwords (keep the quotes)
 EOF
 if [ -x tools/esp32-venv/bin/esptool ]; then echo "
   ESP32: plug one in, then  ./manage.sh esp32 secrets, build (or compile on your PC), flash"; fi

@@ -5,7 +5,7 @@ import { loadEnvFile } from "./envfile.js";
 import { createServer } from "./server.js";
 import { startHttp } from "./httpServer.js";
 
-const VERSION = "0.1.0";
+const VERSION = "0.2.0";
 const envFile = loadEnvFile();
 const cfg = loadConfig();
 

@@ -95,12 +95,12 @@ directories:
 EOF
       nice -n 19 "$CLI" --config-file "$TOOLS/arduino-cli.yaml" core update-index
       nice -n 19 "$CLI" --config-file "$TOOLS/arduino-cli.yaml" core install esp32:esp32
-      nice -n 19 "$CLI" --config-file "$TOOLS/arduino-cli.yaml" lib install PubSubClient ArduinoJson
+      nice -n 19 "$CLI" --config-file "$TOOLS/arduino-cli.yaml" lib install PubSubClient ArduinoJson OneWire DallasTemperature
       rm -rf "$TOOLS/arduino15/staging"
       explain "Installed the ESP32 compiler" "arduino-cli, the command-line version of the Arduino IDE" \
-        "Firmware is written in C++ and has to be compiled for the ESP32's processor. arduino-cli downloaded Espressif's ESP32 'core' (the compiler and libraries, about 1 GB) and the two libraries the sample needs: PubSubClient (MQTT) and ArduinoJson. Everything lives under tools/, not in your home folder." \
+        "Firmware is written in C++ and has to be compiled for the ESP32's processor. arduino-cli downloaded Espressif's ESP32 'core' (the compiler and libraries, about 1 GB) and the libraries the sample projects use: PubSubClient (MQTT), ArduinoJson, and OneWire with DallasTemperature (for DS18B20 temperature probes). A sketch that needs another library gets it at build time. Everything lives under tools/, not in your home folder." \
         "tools/bin/arduino-cli core install esp32:esp32
-tools/bin/arduino-cli lib install PubSubClient ArduinoJson" ""
+tools/bin/arduino-cli lib install PubSubClient ArduinoJson OneWire DallasTemperature" ""
     else
       echo "To compile on this computer later: $0 install --compile (about 1 GB)."
       echo "Or compile in the Arduino IDE on your PC and flash the .bin here with: $0 flash file.bin"
@@ -140,21 +140,29 @@ $devline
 EOF
     echo "Wrote $SKETCH/secrets.h (Wi-Fi $ssid, broker $host:$(get_env MQTT_PORT), topics $(get_env TOPIC_PREFIX)/<device>/env)"
     explain "Wrote the firmware's secrets.h" "extras/esp32.sh, from your .env" \
-      "The firmware needs to know your Wi-Fi, where the MQTT broker is ($host port $(get_env MQTT_PORT)) and its login ('device'). Those go in firmware/esp32-lab-sensor/secrets.h, which is compiled into the firmware. It is readable only by you and is never included in the package, because it holds your Wi-Fi password. The board will publish to $(get_env TOPIC_PREFIX)/<its-name>/env, which the Node-RED 'Sensors' flow already listens to." \
+      "The firmware needs to know your Wi-Fi, where the MQTT broker is ($host port $(get_env MQTT_PORT)) and its login ('device'). Those go in ${SKETCH#$STACK/}/secrets.h, which is compiled into the firmware. It is readable only by you and is never included in the package, because it holds your Wi-Fi password. The board will publish to $(get_env TOPIC_PREFIX)/<its-name>/env, which the Node-RED 'Sensors' flow already listens to." \
       "./manage.sh esp32 secrets" ""
     ;;
 
   build)
     [ -x "$CLI" ] || die "The compiler isn't installed: $0 install --compile (about 1 GB). Or compile on your PC and use: $0 flash file.bin"
     [ -f "$SKETCH/secrets.h" ] || "$0" secrets
+    # libraries: install any the sketch #includes that are missing (the header name is the library name,
+    # except a few that differ); anything else, install with tools/bin/arduino-cli lib install <name>
+    for h in $(grep -ho "^#include *<[A-Za-z0-9_]*\.h>" "$SKETCH"/*.ino | sed "s/.*<//; s/\.h>//" | sort -u); do
+      case "$h" in WiFi|Arduino|Wire|SPI|Preferences|ArduinoOTA|ESPmDNS|WebServer|HTTPClient|Update|esp_*) continue ;; esac
+      "$CLI" --config-file "$TOOLS/arduino-cli.yaml" lib list 2>/dev/null | grep -q "^$h " && continue
+      say "Installing the library $h, which the sketch uses"
+      nice -n 19 "$CLI" --config-file "$TOOLS/arduino-cli.yaml" lib install "$h" || echo "Could not install $h by that name: search with tools/bin/arduino-cli lib search $h"
+    done
     say "Compiling (a few minutes the first time)"
     nice -n 19 "$CLI" --config-file "$TOOLS/arduino-cli.yaml" compile --fqbn "$FQBN" --output-dir "$BUILD" "$SKETCH" | grep -E "Sketch uses|rror" || true
     [ -f "$BUILD/$NAME.ino.merged.bin" ] || die "Compile failed."
     chmod 600 "$BUILD"/*.bin   # the image contains your Wi-Fi password
     echo "Built $BUILD/$NAME.ino.merged.bin"
     explain "Compiled the firmware" "arduino-cli compile" \
-      "Compiling turns firmware/esp32-lab-sensor/esp32-lab-sensor.ino into a binary image the chip runs. The 'merged' .bin holds everything the chip needs (bootloader, partition table and the program), so it's written to address 0x0 in one go." \
-      "tools/bin/arduino-cli compile --fqbn $FQBN --output-dir firmware/build firmware/esp32-lab-sensor" ""
+      "Compiling turns ${SKETCH#$STACK/}/$NAME.ino into a binary image the chip runs. The 'merged' .bin holds everything the chip needs (bootloader, partition table and the program), so it's written to address 0x0 in one go." \
+      "tools/bin/arduino-cli compile --fqbn $FQBN --output-dir ${BUILD#$STACK/} ${SKETCH#$STACK/}" ""
     ;;
 
   flash)

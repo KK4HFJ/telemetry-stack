@@ -131,7 +131,7 @@ readings". Alerts go to ntfy with an HTTP request; each one is also written to I
 
 - A different limit or wait: edit `settings.env`, run `projects/fridge-monitor/install.sh`.
 - A freezer: `LIMIT_C=-12`, `LIMIT_MIN=10`.
-- A second fridge: another board with `DEVICE_ID "fridge2"` and its own copy of the settings.
+- A second fridge: copy the project folder, set `DEVICE=fridge2` in the copy's `settings.env` and run its `install.sh` (it gets its own Node-RED tab and dashboard), and flash another board with `DEVICE_ID "fridge2"`.
 
 ## Skills you used
 

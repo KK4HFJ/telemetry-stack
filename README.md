@@ -73,8 +73,8 @@ this package is that you understand what you built, not just that it works.
 
 ## Status
 
-Version 0.1. Tested end to end on a Raspberry Pi with a real ESP32, door switch and buzzer, and with
-fresh installs from the package. Issues and ideas for new sample projects are welcome.
+Version 0.2. Tested end to end on a Raspberry Pi with a real ESP32, door switch, buzzer and temperature probe, with fresh
+installs from the package. Issues and ideas for new sample projects are welcome.
 
 ## License
 
