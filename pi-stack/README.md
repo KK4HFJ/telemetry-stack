@@ -163,4 +163,4 @@ Running `./install.sh` again is safe: it keeps your passwords, flows and data.
 ## License
 
 These scripts and docs are MIT licensed (see `LICENSE`). Each program they install keeps its own
-licence; n8n's "Sustainable Use License" allows running it for yourself at home.
+license; n8n's "Sustainable Use License" allows running it for yourself at home.

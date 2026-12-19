@@ -81,5 +81,5 @@ installs from the package. Issues and ideas for new sample projects are welcome.
 
 ## License
 
-MIT (see `LICENSE`). The programs the installer downloads keep their own licences. n8n uses its
+MIT (see `LICENSE`). The programs the installer downloads keep their own licenses. n8n uses its
 "Sustainable Use License", which allows running it for yourself.

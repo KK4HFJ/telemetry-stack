@@ -124,5 +124,5 @@ which writes `release/telemetry-stack-<version>.tar.gz`; see `pi-stack/README.md
 ## License
 
 MIT (see `../LICENSE`). The software the installer downloads (Mosquitto, Node-RED, InfluxDB, Grafana,
-ntfy, n8n, PanelWorks, the Arduino ESP32 tools) keeps its own licence. n8n in particular uses its
+ntfy, n8n, PanelWorks, the Arduino ESP32 tools) keeps its own license. n8n in particular uses its
 "Sustainable Use License", which allows running it for yourself.
