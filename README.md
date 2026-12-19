@@ -49,7 +49,15 @@ door switch and a buzzer if you want to build the door alarm (about $15 in all, 
 New to asking an AI to build things? Read
 [How to ask for a project](pi-stack/docs/asking-for-a-project.md) first: what to tell it, with
 real examples. And see what a finished write-up looks like:
-[how the door alarm was built](projects/door-alarm/example/how-this-project-was-built.md).
+[how the door alarm was built](projects/door-alarm/example/how-this-project-was-built.md), or the
+shorter [fridge monitor](projects/fridge-monitor/example/how-this-project-was-built.md).
+
+**If something doesn't make sense, ask your AI.** Every part of this package is written down:
+what each piece does, why it was built that way, and what went wrong along the way. That means
+your assistant can explain any of it, at whatever level suits you. Ask about a step in your
+project's write-up, a word you haven't met, why a wire goes where it does, or what one line of
+code is for, and keep asking until it makes sense. There are no silly questions: the point of
+this package is that you understand what you built, not just that it works.
 
 ## What's in this repository
 

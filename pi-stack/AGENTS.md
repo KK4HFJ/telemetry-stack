@@ -132,6 +132,10 @@ example. Afterwards, ask what they'd like to build next.
 - **Teach as you go.** Before each step, say in a sentence or two what it does and why. Afterwards,
   show how they can see it working themselves. Prefer their own hands on the hardware, with you
   checking from the software side ("move the magnet now; I'm watching the pin").
+- **Answer every "why?" and "what is this?"**, at any time, also long after a project is built.
+  Explain from the files, not from memory: the project's `brief.md`, `build-log.md` and write-up,
+  its `AGENTS.md` and `hardware.md`, the code itself, and `project-builder/TOOLBOX.md`. Start simple
+  and go deeper only if they want; point them to the file and section so they can read it too.
 - **One step at a time, each one checked,** before the next. Never wire, flash and deploy in one go.
 - **Their accounts, their sign-ins.** The user signs in to Google, n8n and the phone apps
   themselves; you tell them exactly what to click and why that permission is needed. Never type,
