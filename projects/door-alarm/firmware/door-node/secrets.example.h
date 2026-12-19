@@ -9,3 +9,6 @@
 #define MQTT_PASS "<MQTT device password: ./manage.sh passwords>"
 #define TOPIC_PREFIX "sensors"               // TOPIC_PREFIX in the stack's .env
 #define DEVICE_ID "door1"                    // DEVICE in projects/door-alarm/settings.env
+// Buzzer with pins GND, I/O, VCC that beeps on LOW? Uncomment both (see hardware.md):
+// #define BUZZER_ACTIVE_LOW 1
+// #define BUZZER_POWER_FROM_PINS 0

@@ -35,7 +35,7 @@ have. Check which ones you can actually call, use them when they help, and other
 |---|---|---|---|
 | **Parts search** (a pcbparts, JLCPCB, Mouser or DigiKey MCP) | 2 | Real parts, prices, stock, alternatives, lifecycle | Recommend well-known parts by name (MC-38 reed switch, DS18B20, BME280, HC-SR501 PIR, active buzzer module) and say prices are estimates |
 | **KiCad** (MCP or the app) | 3 | A schematic as the wiring diagram, ERC to catch mistakes; later a real circuit board | A wiring table: board pin → wire → part pin, with a reason per wire |
-| **A 3D-part generator and a printer** (OpenSCAD, a CAD MCP, OctoPrint) | 3 | A case, a mount, a magnet holder | An off-the-shelf project box and double-sided tape. **Always ask before starting a print, and never touch the printer's serial port** |
+| **A 3D-part generator and a printer** (OpenSCAD, a CAD MCP, OctoPrint) | 3 | A custom mount or case when nothing off the shelf fits | An off-the-shelf project box and double-sided tape. **Always ask before starting a print, and never touch the printer's serial port** |
 | **Email, Slack, Telegram** (an MCP, or through n8n) | 6-7 | Alerts where the user already looks; confirming a test alert arrived | ntfy |
 | **A calendar MCP** | 6-7 | Creating a test event, with the user's OK | Ask the user to create it |
 | **Document tools** (a docs MCP, PDF, Word) | 8 | A shareable or printable write-up | Markdown in the project folder |

@@ -75,7 +75,7 @@ if (part === "status") {
   if (was && was !== val && st.state !== "disarmed") {
     send(val === "offline"
       ? { phone: phone("Door sensor offline", "The alarm can't see the door until it comes back.", 4, ["warning"]), log: log("sensor_offline") }
-      : { phone: phone("Door sensor back online", `Door is ${st.door}.`, 2, ["white_check_mark"]), log: log("sensor_online") });
+      : { phone: phone("Door sensor back online", `Door is ${st.door || "not reported yet"}.`, 2, ["white_check_mark"]), log: log("sensor_online") });
   }
   return null;
 }
@@ -89,12 +89,12 @@ if (part === "alarm/set") {
       const exitS = Math.min(Math.max(Number(secs) || EXIT_S, 5), 300);
       setState("exit_delay", by, { buzz: buzz("chirp") }, exitS);
       later(exitS, () => setState("armed", by, { buzz: buzz("chirp"),
-        phone: phone("Armed", `Armed by ${by}. Door is ${st.door}.`, 2, ["lock"]) }));
+        phone: phone("Armed", `Armed by ${by}. Door is ${st.door || "not reported yet"}.`, 2, ["lock"]) }));
       return null;
     case "arm_now":                                       // schedule: no delay, no beep at night
       if (st.state !== "disarmed" && st.state !== "exit_delay") return null;
       clearTimer();
-      setState("armed", by, { phone: phone("Armed", `Armed by ${by}. Door is ${st.door}.`, 2, ["lock"]) });
+      setState("armed", by, { phone: phone("Armed", `Armed by ${by}. Door is ${st.door || "not reported yet"}.`, 2, ["lock"]) });
       return null;
     case "disarm":
       if (st.state === "disarmed") return null;

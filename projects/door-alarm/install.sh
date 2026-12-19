@@ -14,7 +14,7 @@ STACK="$(cd "$HERE/../.." && pwd)"
 [ -f "$ENV_FILE" ] || die "The stack isn't installed yet: run ./install.sh in $STACK first."
 
 # settings: defaults, then settings.env
-DEVICE=door1 EXIT_S=60 ENTRY_S=30 NIGHT_FROM=23 NIGHT_TO=6 NTFY_TOPIC=door-alarm PANEL=yes PANEL_PORT=8091
+DEVICE=door1 EXIT_S=60 ENTRY_S=30 NIGHT_FROM=23 NIGHT_TO=6 NTFY_TOPIC=door-alarm PANEL=yes PANEL_PORT=8091 CALENDAR=none
 [ -f "$HERE/settings.env" ] && . "$HERE/settings.env"
 PREFIX="$(get_env TOPIC_PREFIX)"; DEV="${PREFIX:-sensors}/$DEVICE"
 GEN="$HERE/generated"; mkdir -p "$GEN"
@@ -55,11 +55,15 @@ EOT
     explain "Put the alarm logic on Node-RED" "nodered/deploy.mjs, through Node-RED's Admin API (the same thing as dragging nodes in its editor)" \
       "A tab called 'door alarm' now holds: the door log (every open/close to InfluxDB, measurement door_events), the 'alarm logic' function (states disarmed → exit delay → armed → entry delay → alarm), phone alerts through ntfy with Disarm/Silence buttons, a reader that picks up those button presses every 2 seconds, and the schedule. Your settings are the tab's environment variables (DEV, EXIT_S, ENTRY_S, NIGHT_FROM, NIGHT_TO); the ntfy password and button token are stored encrypted, never in the flow. Running it again replaces only its own nodes (ids starting alarm-)." \
       "projects/door-alarm/install.sh" \
-      "open http://$ip:$(get_env NODERED_PORT) → tab 'door alarm' (each function node shows its state under it)"
+      "# open http://$ip:$(get_env NODERED_PORT) → tab 'door alarm' (each function node shows its state under it)"
 
+    if [ "$CALENDAR" = n8n ]; then
     sed "s|@DEV@|$DEV|g" "$HERE/n8n/away-from-calendar.json" >"$GEN/away-from-calendar.json"
     explain "Prepared the n8n calendar workflow" "sed, filling your device's topic into n8n/away-from-calendar.json" \
       "If you want the alarm armed during 'Away' events in Google Calendar, import generated/away-from-calendar.json into n8n (Workflows → Import from file). It checks the calendar every 5 minutes and publishes on/off to $DEV/schedule/away, the one topic the schedule listens to. See AGENTS.md for this and the other ways to feed that topic." "" ""
+    elif [ "$CALENDAR" = hosted ] && [ -z "$(get_env DOOR_AWAY_URL)" ]; then
+      warn "CALENDAR=hosted, but DOOR_AWAY_URL isn't in the stack's .env yet. Add it (nano .env), then run this again."
+    fi
 
     say "Adding the Grafana dashboard"
     sed "s|__DS_UID__|telemetry-influxdb|g; s|__BUCKET__|$(get_env INFLUX_BUCKET)|g; s|__DEVICE__|$DEVICE|g" \
@@ -67,7 +71,7 @@ EOT
     explain "Added the Grafana dashboard" "sed, filling your bucket and device into grafana/door-alarm.json" \
       "Grafana reads every file in grafana/dashboards/ and checks for new ones every few seconds, so no restart is needed. The dashboard 'Door alarm ($DEVICE)' shows the alarm and the door now, how often the door opened, a timeline of both (hover over a bar to see when it started), and the last 20 events with who armed or disarmed. Every panel is a Flux query on the door_events measurement that the Node-RED tab writes: open a panel and choose Edit to read it. Changes you make in Grafana's editor are kept until this script runs again; to keep them for good, use Save as → a new name." \
       "projects/door-alarm/install.sh" \
-      "open http://$ip:$(get_env GRAFANA_PORT) → Dashboards → Telemetry → Door alarm ($DEVICE)"
+      "# open http://$ip:$(get_env GRAFANA_PORT) → Dashboards → Telemetry → Door alarm ($DEVICE)"
 
     if [ "$PANEL" = yes ]; then
       say "Making the panel"
@@ -76,7 +80,7 @@ EOT
       explain "Started the panel" "PanelWorks (extras/panelworks.sh add ... --controls)" \
         "panel/DoorAlarm.json lays out the panel and binds each control to an MQTT topic: the lamp's colour follows $DEV/alarm/state, and the Arm, Disarm and Silence buttons publish to $DEV/alarm/set. DoorAlarm.py adds the countdown and the recent-events list. --controls lets the phone press the buttons; the PIN keeps others out." \
         "extras/panelworks.sh add door-alarm projects/door-alarm/generated/DoorAlarm.json $PANEL_PORT --controls" \
-        "open http://$ip:$PANEL_PORT on your phone (PIN: ./manage.sh passwords)"
+        "# open http://$ip:$PANEL_PORT on your phone (PIN: ./manage.sh passwords)"
     fi
 
     cat <<EOT
@@ -110,9 +114,9 @@ EOT
 
   remove)
     REMOVE=1 deploy
-    "$STACK/extras/panelworks.sh" stop door-alarm
+    [ "$PANEL" = yes ] && "$STACK/extras/panelworks.sh" stop door-alarm
     rm -f "$STACK/grafana/dashboards/door-alarm-$DEVICE.json"
-    echo "Door alarm removed from Node-RED, the panel and Grafana. The door log in InfluxDB is kept."
+    echo "Door alarm removed from Node-RED$( [ "$PANEL" = yes ] && echo ", the panel") and Grafana. The door log in InfluxDB is kept."
     ;;
 
   *) sed -n '2,9p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;;

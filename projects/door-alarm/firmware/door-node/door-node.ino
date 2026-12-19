@@ -9,8 +9,13 @@
  *   <p>/<id>/buzzer/set    on | off | pulse | chirp   commands (chirp = two short beeps)
  *   <p>/<id>/diag          {"rssi":..,"heap":..,"uptime_s":..,"boots":..}  every 60 s
  *
- * Wiring: door switch on GPIO4 and GND (closed = magnet near = door closed);
- * active buzzer module plugged into GPIO25 (-), GPIO26 (+), GPIO27 (S).
+ * Wiring: door switch on GPIO4 and GND (closed = magnet near = door closed).
+ * Buzzer, two kinds (set in secrets.h, see hardware.md):
+ *   - module with pins -, +, S that beeps on HIGH (the default): plugged straight into GPIO25 (-),
+ *     GPIO26 (+), GPIO27 (S); the board powers it from those pins.
+ *   - module with pins GND, I/O, VCC that beeps on LOW ("low level trigger", S8550 transistor):
+ *     VCC to 3V3, GND to GND, I/O to GPIO27, and in secrets.h
+ *     #define BUZZER_ACTIVE_LOW 1  and  #define BUZZER_POWER_FROM_PINS 0
  */
 #include <WiFi.h>
 #include <PubSubClient.h>
@@ -22,6 +27,12 @@
 #ifndef DEVICE_ID
 #define DEVICE_ID "door1"
 #endif
+#ifndef BUZZER_ACTIVE_LOW
+#define BUZZER_ACTIVE_LOW 0        // 1: the module beeps when its signal pin is LOW
+#endif
+#ifndef BUZZER_POWER_FROM_PINS
+#define BUZZER_POWER_FROM_PINS 1   // 1: GPIO25/26 act as the module's - and +; 0: it is on 3V3 and GND
+#endif
 
 const int DOOR_PIN = 4;
 const int BUZZER_GND_PIN = 25, BUZZER_VCC_PIN = 26, BUZZER_PIN = 27;
@@ -31,6 +42,7 @@ WiFiClient net;
 PubSubClient mqtt(net);
 String base = String(TOPIC_PREFIX) + "/" + DEVICE_ID + "/";
 enum Buzz { OFF, ON, PULSE, CHIRP } buzz = OFF;
+void buzzerOut(bool on) { digitalWrite(BUZZER_PIN, (on != (bool)BUZZER_ACTIVE_LOW) ? HIGH : LOW); }
 unsigned long buzzSince = 0, lastDiag = 0, wifiLostAt = 0;
 int doorState = -1;         // HIGH = open, LOW = closed
 uint32_t boots = 0;
@@ -41,7 +53,7 @@ void pub(const char* sub, const String& msg, bool retain) {
 
 void setBuzz(Buzz b) {
   buzz = b; buzzSince = millis();
-  if (b == OFF) digitalWrite(BUZZER_PIN, LOW);
+  if (b == OFF) buzzerOut(false);
   if (mqtt.connected() && b != CHIRP) pub("buzzer", b == ON ? "on" : b == PULSE ? "pulse" : "off", true);
 }
 
@@ -49,12 +61,12 @@ void runBuzzer() {
   unsigned long t = millis() - buzzSince;
   if ((buzz == ON || buzz == PULSE) && t > BUZZER_MAX_MS) { setBuzz(OFF); return; }
   switch (buzz) {
-    case ON:    digitalWrite(BUZZER_PIN, HIGH); break;
-    case PULSE: digitalWrite(BUZZER_PIN, (t % 600) < 400 ? HIGH : LOW); break;       // 0.4 s on, 0.2 s off
-    case CHIRP: digitalWrite(BUZZER_PIN, (t < 80 || (t > 200 && t < 280)) ? HIGH : LOW);
-                if (t > 300) { buzz = OFF; digitalWrite(BUZZER_PIN, LOW); }
+    case ON:    buzzerOut(true); break;
+    case PULSE: buzzerOut((t % 600) < 400); break;       // 0.4 s on, 0.2 s off
+    case CHIRP: buzzerOut(t < 80 || (t > 200 && t < 280));
+                if (t > 300) { buzz = OFF; buzzerOut(false); }
                 break;
-    default:    digitalWrite(BUZZER_PIN, LOW);
+    default:    buzzerOut(false);
   }
 }
 
@@ -90,11 +102,13 @@ void connectMqtt() {
 void setup() {
   Serial.begin(115200);
   pinMode(DOOR_PIN, INPUT_PULLUP);
-  pinMode(BUZZER_GND_PIN, OUTPUT); digitalWrite(BUZZER_GND_PIN, LOW);
-  pinMode(BUZZER_VCC_PIN, OUTPUT); digitalWrite(BUZZER_VCC_PIN, HIGH);
-  gpio_set_drive_capability((gpio_num_t)BUZZER_VCC_PIN, GPIO_DRIVE_CAP_3);
-  gpio_set_drive_capability((gpio_num_t)BUZZER_GND_PIN, GPIO_DRIVE_CAP_3);
-  pinMode(BUZZER_PIN, OUTPUT); digitalWrite(BUZZER_PIN, LOW);
+  if (BUZZER_POWER_FROM_PINS) {
+    pinMode(BUZZER_GND_PIN, OUTPUT); digitalWrite(BUZZER_GND_PIN, LOW);
+    pinMode(BUZZER_VCC_PIN, OUTPUT); digitalWrite(BUZZER_VCC_PIN, HIGH);
+    gpio_set_drive_capability((gpio_num_t)BUZZER_VCC_PIN, GPIO_DRIVE_CAP_3);
+    gpio_set_drive_capability((gpio_num_t)BUZZER_GND_PIN, GPIO_DRIVE_CAP_3);
+  }
+  buzzerOut(false); pinMode(BUZZER_PIN, OUTPUT); buzzerOut(false);   // set the level first: no beep at boot
 
   Preferences prefs; prefs.begin("door", false);
   boots = prefs.getUInt("boots", 0) + 1; prefs.putUInt("boots", boots); prefs.end();

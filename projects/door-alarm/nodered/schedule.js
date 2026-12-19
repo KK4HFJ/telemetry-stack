@@ -1,7 +1,7 @@
 // Schedule: decides when the alarm should be armed by itself, and sends the alarm logic a
 // command only when that changes, so a panel or phone button wins until the next change.
-//   armed nightly 23:00-06:00 (the Pi's local time), and
-//   armed while n8n reports an "Away" event in Google Calendar (<prefix>/<device>/schedule/away = on/off)
+//   armed nightly from NIGHT_FROM to NIGHT_TO (settings.env, the Pi's local time; the same hour twice = never), and
+//   armed while something (n8n and Google Calendar, an iCal check, a switch) reports "Away" (<prefix>/<device>/schedule/away = on/off)
 // In: a tick every minute, and the away flag. Out: "arm_now:<why>" or "disarm:<why>".
 const num = (k, d) => { const v = env.get(k); return v === undefined || v === "" ? d : Number(v); };
 const NIGHT_FROM = num("NIGHT_FROM", 23), NIGHT_TO = num("NIGHT_TO", 6);   // hours; the same number twice = no night arming

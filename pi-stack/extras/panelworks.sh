@@ -86,12 +86,16 @@ EOF
   curl -fsS -o /dev/null "http://127.0.0.1:$port/" || die "The panel didn't start. See: journalctl -u $unit -n 50 (or panelworks/$unit.log)"
 }
 
-stop_panel() { # stop_panel <service-name>
-  if systemctl list-unit-files "$1" 2>/dev/null | grep -q "$1"; then
+stop_panel() { # stop_panel <service-name>: only this stack's panel of that name, never another install's
+  local f="/etc/systemd/system/$1"
+  if [ -f "$f" ] && grep -qF "$DIR/" "$f"; then
     sudo systemctl disable -q --now "$1" 2>/dev/null || true
-    sudo rm -f "/etc/systemd/system/$1"; sudo systemctl daemon-reload
+    sudo rm -f "$f"; sudo systemctl daemon-reload
   fi
-  if crontab -l 2>/dev/null | grep -q "# $1\$"; then crontab -l | grep -v "# $1\$" | crontab -; fi
+  if crontab -l 2>/dev/null | grep "# $1\$" | grep -qF "$DIR/"; then
+    crontab -l | awk -v u="# $1" -v d="$DIR/" '!(substr($0, length($0)-length(u)+1) == u && index($0, d))' | crontab -
+  fi
+  if [ -f "$DIR/$1.form" ]; then pkill -f "panelworks $(cat "$DIR/$1.form") " 2>/dev/null || true; fi
 }
 
 install_panelworks() {
@@ -249,7 +253,6 @@ journalctl -u $UNIT -n 30        # its log"
     stop_panel "$UNIT"
     for u in $(systemctl list-unit-files 'panel-*.service' --no-legend 2>/dev/null | awk '{print $1}') \
              $(crontab -l 2>/dev/null | sed -n 's/.*# \(panel-.*\.service\)$/\1/p'); do stop_panel "$u"; done
-    pkill -f "$VENV/bin/panelworks" 2>/dev/null || true
     [ -z "$(get_env PANELWORKS_VENV)" ] && rm -rf "$VENV"
     rm -f "$DIR/panel.env"
     echo "PanelWorks removed. Your panel files (panelworks/Sensors.*) are kept."

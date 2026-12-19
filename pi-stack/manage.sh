@@ -20,7 +20,7 @@ dc() { COMPOSE_PROFILES="$(get_env COMPOSE_PROFILES)" $D compose --env-file "$EN
 
 case "${1:-status}" in
   status)
-    for p in $(pgrep -af "bin/panelworks .*--web" 2>/dev/null | sed -n "s/.*panelworks \([^ ]*\) .*--web \([0-9]*\).*/\1:\2/p" | sort -u); do echo "PanelWorks panel $(basename "${p%%:*}" .json): port ${p##*:}"; done
+    for p in $(pgrep -af "bin/panelworks .*--web" 2>/dev/null | grep -F "$PWD/" | sed -n "s/.*panelworks \([^ ]*\) .*--web \([0-9]*\).*/\1:\2/p" | sort -u); do echo "PanelWorks panel $(basename "${p%%:*}" .json): port ${p##*:}"; done
     dc ps --format 'table {{.Service}}\t{{.Status}}\t{{.Ports}}'
     echo
     port="$(get_env MCP_PORT)"; tok="$(get_env MCP_TOKEN)"

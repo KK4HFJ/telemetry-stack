@@ -45,5 +45,5 @@ Every open, close, arm, disarm, alarm and silence is saved to InfluxDB, with a G
 
 ## Not in this version
 
-- Battery power and deep sleep; the real door, case and mounts (partgen + printer) come after the
+- Battery power and deep sleep; the real door (the switch screws or sticks on; the ESP32 goes in any small box) comes after the
   bench test passes.

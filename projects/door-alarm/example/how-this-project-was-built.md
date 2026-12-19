@@ -257,7 +257,8 @@ Grafana, the stack's graphing tool.
 
 ## 8. Not built yet
 
-- **The real door:** a 3D-printed case and magnet holder (partgen), the buzzer on real power pins,
+- **The real door:** the switch and magnet just screw or stick on (they come with tabs and
+  adhesive pads), and the ESP32 goes in any small box with a USB charger. Left to do: the buzzer on real power pins,
   and a check of Wi-Fi strength at the door.
 
 ## 9. Ideas for next time

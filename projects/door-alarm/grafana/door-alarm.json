@@ -83,7 +83,7 @@
           "calcs": [
             "lastNotNull"
           ],
-          "fields": "/^_value$/",
+          "fields": "/^(Value|_value)$/",
           "values": false
         },
         "colorMode": "background",
@@ -166,7 +166,7 @@
           "calcs": [
             "lastNotNull"
           ],
-          "fields": "/^_value$/",
+          "fields": "/^(Value|_value)$/",
           "values": false
         },
         "colorMode": "background",

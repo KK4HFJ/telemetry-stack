@@ -48,8 +48,10 @@ parts list table. If they must buy something, stop here until they have it.
 - Give **one step at a time**, each with a check you can verify from your side where possible
   ("connect the switch between GPIO 4 and GND, then tell me: I'll watch the pin while you move the
   magnet"). Name the pin on the board's silkscreen, not just the GPIO number.
-- If it needs a case or mount and the user has a 3D printer, design one (measure the real parts
-  first) and print it only with their OK. Otherwise suggest a project box.
+- Check how the bought parts mount before offering to make anything: most sensors come with screw
+  tabs, adhesive pads or clips (door switches do), and a board goes in any ready-made box. Design
+  and print a part only when nothing off the shelf fits and the user has a printer, measure the real
+  parts first, and print only with their OK.
 - Safety first: never mains voltage for a beginner; unplug before rewiring; check polarity.
 
 ## 4. Firmware

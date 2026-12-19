@@ -10,8 +10,9 @@ This project ships in a package for home users who are new to all of this. They 
 a door alarm that is simple to get running, and to learn the home-automation skills it is built
 from (MQTT, Node-RED, n8n, push notifications, a phone panel). Work with them like this:
 
-- **Don't assume they have a server or n8n.** Start from a Pi running the stack. Recommend
-  installing n8n on that Pi as part of setting up this project (method A below).
+- **Don't assume they have a server or n8n.** Start from a Pi running the stack. Only if they want
+  the alarm armed from their calendar, recommend n8n on that Pi (method A below) and set
+  `CALENDAR=n8n` in `settings.env`.
 - **Teach as you go.** Before each step, say in one or two sentences what it does and why it is
   needed: "n8n will check your calendar every 5 minutes and tell the alarm on/off over MQTT".
   Afterwards, show how they can see it working for themselves: the Node-RED tab, the n8n run list,
@@ -36,7 +37,7 @@ topic:
 
 Anything that publishes `on`/`off` there works. The schedule arms ("by calendar-away") when it
 turns `on`, and disarms ("by calendar-away-ended") when it turns `off`, unless it is night
-(23:00-06:00), when it stays armed. Buttons on the panel or the phone win until the next change.
+(`NIGHT_FROM` to `NIGHT_TO` in `settings.env`), when it stays armed. Buttons on the panel or the phone win until the next change.
 
 So setting up Away for a new user means picking **one** way to feed that topic. Don't change
 `schedule.js`.
@@ -86,7 +87,7 @@ and publishes straight to the topic.
    user does this sign-in, never the agent.
 4. **Create an MQTT credential** in n8n: host `mosquitto`, port `1883`, user `stack`. The user
    types the password themselves; `./manage.sh passwords` shows it as MQTT `stack`.
-5. **Import the workflow:** `install.sh` wrote `generated/away-from-calendar.json` with this
+5. **Import the workflow:** with `CALENDAR=n8n` in `settings.env`, `install.sh` writes `generated/away-from-calendar.json` with this
    device's topic filled in. In n8n: Workflows → Import from file. Then pick the two credentials on
    the Google Calendar and MQTT nodes. The workflow:
    - **Schedule Trigger**: every 5 minutes.
@@ -160,7 +161,7 @@ It's the simplest method, but the user has to remember to flip it.
   - `disarm[:who]`
   - `silence[:who]`
 - **Grafana:** `install.sh` writes `grafana/dashboards/door-alarm-<device>.json` from
-  `grafana/door-alarm.json` (made by `scripts/make-door-dashboard.cjs` in the source repo). It has the
+  `grafana/door-alarm.json` (made by `scripts/make-door-dashboard.cjs` in the GitHub repository, not in the package). It has the
   alarm and door now, door openings in the time range, a timeline of both, and the last 20 events with
   who acted. All panels read `door_events` (fields `event`, `by`, `open`; tag `device`). `remove`
   deletes the file.

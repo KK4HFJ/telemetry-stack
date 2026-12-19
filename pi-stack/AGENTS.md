@@ -98,7 +98,7 @@ behaves. The questions are:
 - which delays
 - night hours or none
 - a panel or not
-- calendar arming or not
+- calendar arming or not (`CALENDAR` in `settings.env`: none, n8n or hosted)
 
 Read `projects/door-alarm/AGENTS.md` before installing it. Write the user's own `brief.md`,
 `build-log.md` and write-up in `projects/door-alarm/`. `example/` in that folder holds the first

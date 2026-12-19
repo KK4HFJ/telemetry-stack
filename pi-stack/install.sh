@@ -12,12 +12,15 @@
 #   --with-panelworks       a live Sensors control panel (PanelWorks) you can open on a phone
 #   --with-ntfy             phone notifications from this Pi (ntfy, about 40 MB download)
 #   --with-n8n              n8n workflows: calendars, email, web services (several hundred MB download, about 2 GB on disk)
-#   --no-extras             don't ask about the extras
-# Projects (the door alarm and the ones you build) use ntfy and n8n, so most people want both.
+#   --no-extras             don't ask about the extras (then add --with-... after it for the ones you want)
+#   --no-ntfy --no-n8n --no-esp32 --no-panelworks   leave out one extra without asking
+# Projects use ntfy for phone alerts, so most people want it. n8n is only needed for calendars, email and web services.
 #
 # Settings you can override (also saved in .env for next time):
 #   MQTT_PORT=1883 NODERED_PORT=1880 INFLUX_PORT=8086 GRAFANA_PORT=3000 MCP_PORT=3100
 #   INFLUX_ORG=home INFLUX_BUCKET=sensors TOPIC_PREFIX=sensors TZ=Europe/London
+#   NTFY_PORT=2586 N8N_PORT=5678
+#   COMPOSE_PROJECT_NAME=telemetry   change it to run a second, separate copy on the same computer
 set -euo pipefail
 
 cd "$(dirname "$0")"
@@ -40,6 +43,10 @@ for arg in "$@"; do
     --with-ntfy) NTFY=yes ;;
     --with-n8n) N8N=yes ;;
     --no-extras) ESP32=no; PANEL=no; NTFY=no; N8N=no ;;
+    --no-ntfy) NTFY=no ;;
+    --no-n8n) N8N=no ;;
+    --no-esp32) ESP32=no ;;
+    --no-panelworks) PANEL=no ;;
     -h|--help) awk 'NR>1 && !/^#/ {exit} NR>1' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) echo "Unknown option: $arg (try --help)"; exit 1 ;;
   esac

@@ -1,126 +1,73 @@
-# telemetry-mcp
+# telemetry-stack
 
-An MCP server that treats your **MQTT → Node-RED → InfluxDB → Grafana** stack as one telemetry pipeline, not four separate APIs.
+**Turn a Raspberry Pi into a home-automation hub that your AI assistant can install, build projects
+on, and explain back to you.**
 
-Ask *"what's the shed temperature been doing?"* or *"why did this panel go flat?"* and it finds the topic, flow, measurement and dashboard for you, then checks each stage in turn.
+You say *"build me a door alarm"*. Your assistant (Claude, ChatGPT, Gemini or any other that can run
+commands) asks you what you actually want, recommends the parts, walks you through the wiring, builds
+everything behind it, tests it, and then writes up **how it was built and which tool did what**, so
+you learn home automation from your own projects instead of getting a black box.
 
-**Status:** 0.1, read-only MVP. It can't change anything in your stack.
-
-## Tools
-
-| Tool | What it does |
+| Your phone panel | The history in Grafana |
 |---|---|
-| `pipeline_inventory` | Every pipeline end to end, with fields, last-seen time and status (ok / stale / no-data). Start here. |
-| `sensor_describe` | One pipeline in full: topic, broker, flow path, fields with last values, panel links. |
-| `mqtt_topics` | Listens for a few seconds and lists active topics, message counts, retained flags and payload format. |
-| `mqtt_sample` | Samples one topic (wildcards allowed) and guesses its JSON fields. |
-| `sensor_query` | A sensor's history with min/max/mean/last/trend. You don't write Flux, but the generated Flux is returned. |
-| `sensor_compare` | Several sensors lined up on the same time windows. |
-| `flux_query` | Raw Flux fallback. Writes and outbound calls are rejected. |
-| `pipeline_check` | Checks MQTT → Node-RED → InfluxDB → Grafana and names the **first broken stage**, with evidence. |
-| `stale_sensors` | Pipelines that have gone quiet. |
+| ![Door alarm panel on a phone: state, door, Arm, Disarm and Silence buttons, recent events](docs/images/door-panel.jpg) | ![Grafana dashboard: alarm and door now, door openings, a timeline of both, the last 20 events](docs/images/door-dashboard.jpg) |
 
-Resource: `telemetry://inventory`.
+## What you get
 
-## How pipelines are found
+- **The stack, installed with one command,** all free and open source, in Docker:
+  Mosquitto (MQTT), Node-RED, InfluxDB and Grafana, plus phone alerts with ntfy and, if you want it,
+  n8n. Plain addresses on your home network, random passwords, nothing exposed to the internet.
+- **Instructions for your AI** (`AGENTS.md`): how to reach your Pi, what you must do yourself
+  (anything needing your password), and the route from install to interview to build to write-up.
+- **A project-builder playbook and toolbox:** how to interview you, pick parts, build the backend,
+  test it, and write it up, using only what's in the package (or extra tools if you have them).
+- **A complete sample project, the door alarm:** ESP32 + a $2 door switch + a buzzer. It arms with
+  an exit delay, alerts your phone with Disarm and Silence buttons, arms itself at night or from your
+  calendar, logs every open and close, and has the panel and dashboard above. `install.sh`, `test`
+  and `remove` included.
+- **telemetry-mcp:** an MCP server that lets the assistant see the whole pipeline at once
+  (which sensor feeds which flow, measurement and dashboard) and find the first broken stage.
+  See [docs/telemetry-mcp.md](docs/telemetry-mcp.md).
 
-- **Node-RED:** each `mqtt in` node is followed through wires and `link out` → `link in` jumps to any `influxdb out` / `influxdb batch` node ([node-red-contrib-influxdb](https://flows.nodered.org/node/node-red-contrib-influxdb)). That gives topic → measurement → bucket.
-- **InfluxDB:** one query per bucket fetches the last point of every measurement/field. That provides the schema and the freshness.
-- **Grafana:** panel queries are matched to measurements: Flux `r._measurement == "x"`, InfluxQL builder targets, and raw `FROM x`.
-- Measurements no flow writes (Telegraf, scripts, devices writing directly) still show up, as `influx-only` pipelines.
+## Get started
 
-## Setup
+You need a Raspberry Pi 4 or 5 (64-bit Raspberry Pi OS) on your home network. An ESP32 board, a
+door switch and a buzzer if you want to build the door alarm (about $15 in all, see
+[the parts list](projects/door-alarm/hardware.md)).
 
-Requires Node 20+.
+1. Download **[telemetry-stack.tar.gz](https://github.com/KK4HFJ/telemetry-stack/releases/latest/download/telemetry-stack.tar.gz)**
+   and copy it to your Pi, or on the Pi:
+   ```bash
+   curl -LO https://github.com/KK4HFJ/telemetry-stack/releases/latest/download/telemetry-stack.tar.gz
+   tar -xzf telemetry-stack.tar.gz && cd telemetry-stack
+   ```
+2. Open your AI assistant, give it SSH access to the Pi (or paste its answers in yourself), and say:
+   > *Read AGENTS.md in ~/telemetry-stack and help me set up this stack, then build me a project.*
 
-```bash
-npm install
-npm run build
-cp .env.example .env   # fill in what you have
-```
+   Or install it yourself with `./install.sh` and read [pi-stack/README.md](pi-stack/README.md).
 
-Add it to Claude Code:
+New to asking an AI to build things? Read
+[How to ask for a project](pi-stack/docs/asking-for-a-project.md) first: what to tell it, with
+real examples. And see what a finished write-up looks like:
+[how the door alarm was built](projects/door-alarm/example/how-this-project-was-built.md).
 
-```bash
-claude mcp add telemetry -e INFLUX_URL=http://pi:8086 -e INFLUX_TOKEN=... -e INFLUX_ORG=home \
-  -e MQTT_URL=mqtt://pi:1883 -e MQTT_USERNAME=... -e MQTT_PASSWORD=... \
-  -e NODERED_URL=http://pi:1880 \
-  -- node /path/to/telemetry-mcp/dist/index.js
-```
+## What's in this repository
 
-Or in any MCP client's JSON config:
+| Folder | What it is |
+|---|---|
+| `pi-stack/` | The Pi package: installer, `manage.sh`, extras (ntfy, n8n, PanelWorks, ESP32 tools), `AGENTS.md` |
+| `project-builder/` | The interview-to-write-up playbook (`SKILL.md`) and the toolbox |
+| `projects/door-alarm/` | The sample project, plus `example/` with the records of its first build |
+| `src/`, `test/` | telemetry-mcp, the MCP server ([docs](docs/telemetry-mcp.md)) |
+| `firmware/` | The demo ESP32 sensor |
+| `scripts/` | Building the package (`make-package.sh`) and test helpers |
 
-```json
-{
-  "mcpServers": {
-    "telemetry": {
-      "command": "node",
-      "args": ["/path/to/telemetry-mcp/dist/index.js"],
-      "env": { "INFLUX_URL": "http://pi:8086", "INFLUX_TOKEN": "…", "INFLUX_ORG": "home" }
-    }
-  }
-}
-```
+## Status
 
-Each service is optional. Configure only what you run.
-
-### Settings in a file
-
-Instead of `-e` flags, point `TELEMETRY_ENV_FILE` at a `.env` file:
-
-```bash
-claude mcp add telemetry -s user -e TELEMETRY_ENV_FILE=/path/to/telemetry-mcp/.env -- node /path/to/telemetry-mcp/dist/index.js
-```
-
-Values in the file override variables inherited from your shell. That's deliberate: a leftover `INFLUX_URL` from another project can't silently redirect the server.
-
-### Behind a reverse proxy
-
-If Node-RED is only reachable through Traefik/Caddy/nginx by host name, and you connect by IP, set `NODERED_HOST_HEADER` (e.g. `node-red.lan`).
-
-## Safety
-
-- **Read-only.** No tool writes to MQTT, Node-RED, InfluxDB or Grafana.
-- **Use least-privilege credentials:** a read-only InfluxDB token, a Grafana service account with the Viewer role, and an MQTT user that can only subscribe.
-- `flux_query` rejects `to()`, `experimental.to`, `sql.to`, `http.post` and similar. That's a guard rail, not a sandbox: the read-only token is the real protection.
-- Load is light: one Node-RED call, one InfluxDB query per bucket, and Grafana dashboard reads per inventory. MQTT is only touched when a tool listens.
-
-## Development
-
-```bash
-npm test                           # unit tests on fixtures (no services needed)
-npm run build && node scripts/smoke.mjs                       # list tools + inventory, using env vars
-node scripts/smoke.mjs pipeline_check '{"pipeline":"env"}'    # call any tool
-```
-
-## Roadmap
-
-1. ✅ Discover + query + diagnose (read-only)
-2. Build: `sensor_add` with plan → apply, `panel_add`, `alert_set`, `sensor_retire`, behind `--allow-write`
-3. InfluxDB 3 (SQL), and Grafana SQL datasources (Postgres) for lineage
-4. Streamable HTTP transport for remote use
+Version 0.1. Tested end to end on a Raspberry Pi with a real ESP32, door switch and buzzer, and with
+fresh installs from the package. Issues and ideas for new sample projects are welcome.
 
 ## License
 
-MIT
-
-## Running on the Pi (HTTP mode) and the install package
-
-telemetry-mcp can also run as a service and serve MCP over Streamable HTTP:
-
-```bash
-TELEMETRY_HTTP_PORT=3100 TELEMETRY_HTTP_TOKEN=<secret> node dist/index.js   # or: node dist/index.js --http
-```
-
-The endpoint is `/mcp` (stateless; `GET /healthz` for health checks). With `TELEMETRY_HTTP_TOKEN` set,
-clients must send `Authorization: Bearer <secret>`.
-
-`pi-stack/` is a complete Raspberry Pi install (Mosquitto, Node-RED, InfluxDB, Grafana and telemetry-mcp in
-Docker, with logins, starter flows and a dashboard). Build the download with `scripts/make-package.sh`,
-which writes `release/telemetry-stack-<version>.tar.gz`; see `pi-stack/README.md` for the user guide.
-
-## License
-
-MIT (see `LICENSE`). The software the installer downloads (Mosquitto, Node-RED, InfluxDB, Grafana,
-ntfy, n8n, PanelWorks, the Arduino ESP32 tools) keeps its own licence. n8n in particular uses its
+MIT (see `LICENSE`). The programs the installer downloads keep their own licences. n8n uses its
 "Sustainable Use License", which allows running it for yourself.
