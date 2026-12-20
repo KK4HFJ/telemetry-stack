@@ -45,8 +45,12 @@ export interface Pipeline {
   ageSeconds?: number;
   panels: { dashboard: string; panel: string; url: string }[];
   notes: string[];
-  /** Internal: kept for pipeline_check, stripped from tool output. */
+  /** Every MQTT input that feeds this measurement (when more than one flow path writes it). */
+  inputs?: { topic: string; broker?: string; flow: string }[];
+  /** Internal: kept for pipeline_check, stripped from tool output. First path. */
   _link?: FlowLink;
+  /** Internal: every flow path that writes this measurement. */
+  _links?: FlowLink[];
   _panelRefs?: PanelRef[];
 }
 
@@ -155,6 +159,7 @@ export async function buildInventory(c: Clients, now = Date.now()): Promise<Inve
           panels: refs.map(toPanel),
           notes,
           _link: l,
+          _links: [l],
           _panelRefs: refs,
         },
         schema !== null && !!l.measurement,
@@ -163,6 +168,10 @@ export async function buildInventory(c: Clients, now = Date.now()): Promise<Inve
       ),
     );
   }
+
+  // Several flow paths can write one measurement (e.g. two mqtt in nodes wired to the same
+  // influxdb out). That is one pipeline with several inputs, not several pipelines.
+  mergeSameMeasurement(pipelines);
 
   for (const [key, fields] of schema ?? []) {
     if (covered.has(key)) continue;
@@ -238,8 +247,41 @@ async function loadSchema(influx: InfluxClient): Promise<{ map: Map<SchemaKey, F
 
 /** Strip internal fields before returning a pipeline to the client. */
 export function publicPipeline(p: Pipeline) {
-  const { _link, _panelRefs, ...rest } = p;
+  const { _link, _links, _panelRefs, ...rest } = p;
   return rest;
+}
+
+/** Merge node-red pipelines with the same bucket and (known) measurement into one, keeping every input. */
+export function mergeSameMeasurement(pipelines: Pipeline[]): void {
+  const byKey = new Map<string, Pipeline>();
+  for (let i = 0; i < pipelines.length; i++) {
+    const p = pipelines[i];
+    if (p.source !== "node-red" || p.measurement === "(dynamic)") continue;
+    const key = `${p.bucket ?? ""}\u0000${p.measurement}`;
+    const first = byKey.get(key);
+    if (!first) {
+      byKey.set(key, p);
+      continue;
+    }
+    first._links = [...(first._links ?? []), ...(p._links ?? [])];
+    for (const n of p.notes) if (!first.notes.includes(n)) first.notes.push(n);
+    pipelines.splice(i--, 1);
+  }
+  for (const p of byKey.values()) {
+    const links = p._links ?? [];
+    if (links.length < 2) continue;
+    const seen = new Set<string>();
+    p.inputs = [];
+    for (const l of links) {
+      const k = `${l.topic}\u0000${l.broker ?? ""}\u0000${l.flow.label}`;
+      if (seen.has(k)) continue;
+      seen.add(k);
+      p.inputs.push({ topic: l.topic, broker: l.broker, flow: l.flow.label });
+    }
+    const flows = [...new Set(p.inputs.map((x) => x.flow))];
+    p.flow = flows.join(", ");
+    if (p.inputs.length > 1) p.notes.push(`${p.inputs.length} MQTT inputs feed this measurement: ${p.inputs.map((x) => x.topic).join(", ")}.`);
+  }
 }
 
 /** Resolve a pipeline by id, measurement name or MQTT topic. */
