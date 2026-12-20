@@ -246,3 +246,32 @@ test("loadEnvFile overrides inherited variables", async () => {
   loadEnvFile(env);
   assert.equal(env.INFLUX_URL, "http://file:8086");
 });
+
+test("several mqtt in nodes feeding one measurement make one pipeline with all inputs", async () => {
+  // The door alarm's shape on the Pi: one topic for alarm state, plus two mqtt in nodes on the same door topic.
+  const flows: NrNode[] = [
+    { id: "t", type: "tab", label: "door alarm" },
+    { id: "m1", type: "mqtt in", z: "t", topic: "lab/door1/alarm/+", broker: "b", wires: [["f"]] },
+    { id: "m2", type: "mqtt in", z: "t", topic: "lab/door1/+", broker: "b", wires: [["f"]] },
+    { id: "m3", type: "mqtt in", z: "t", topic: "lab/door1/+", broker: "b", wires: [["f2"]] },
+    { id: "f", type: "function", z: "t", wires: [["o"]] },
+    { id: "f2", type: "function", z: "t", wires: [["o"]] },
+    { id: "o", type: "influxdb out", z: "t", measurement: "door_events", bucket: "lab", wires: [] },
+  ];
+  const now = new Date().toISOString();
+  const c: Clients = {
+    cfg: { ...loadConfig({}), influx: { url: "x", token: "x", org: "x", buckets: [], lookback: "30d" } },
+    nodered: { flows: async () => ({ rev: "1", nodes: flows }) } as unknown as Clients["nodered"],
+    influx: {
+      buckets: async () => [{ name: "lab", id: "1", type: "user" }],
+      lastPoints: async () => [{ measurement: "door_events", field: "open", time: now, value: "0" }],
+    } as unknown as Clients["influx"],
+  };
+  const inv = await buildInventory(c);
+  assert.equal(inv.pipelines.length, 1, "one measurement, one pipeline");
+  const p = inv.pipelines[0];
+  assert.equal(p.id, "door-events", "no @bucket or -2 suffix");
+  assert.deepEqual(p.inputs?.map((x) => x.topic), ["lab/door1/alarm/+", "lab/door1/+"], "duplicate topics collapse");
+  assert.equal(p._links?.length, 3, "every flow path is kept for pipeline_check");
+  assert.ok(p.notes.some((n) => n.startsWith("2 MQTT inputs")));
+});

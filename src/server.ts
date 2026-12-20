@@ -65,6 +65,7 @@ export function createServer(cfg: Config): McpServer {
           status: p.status,
           lastSeen: p.lastSeen ? `${p.lastSeen} (${fmtAge(p.ageSeconds)} ago)` : undefined,
           topic: p.topic,
+          inputs: p.inputs && p.inputs.length > 1 ? p.inputs.map((x) => x.topic) : undefined,
           flow: p.flow,
           bucket: p.bucket,
           measurement: p.measurement,
@@ -88,7 +89,9 @@ export function createServer(cfg: Config): McpServer {
       const inv = await buildInventory(c);
       const p = resolvePipeline(inv, pipeline);
       const out: Record<string, unknown> = publicPipeline(p);
-      if (p._link) out.flowPath = { flowId: p._link.flow.id, nodeIds: p._link.path, influxNode: p._link.influxNode };
+      const links = p._links?.length ? p._links : p._link ? [p._link] : [];
+      if (links.length === 1) out.flowPath = { flowId: links[0].flow.id, nodeIds: links[0].path, influxNode: links[0].influxNode };
+      else if (links.length > 1) out.flowPaths = links.map((l) => ({ topic: l.topic, flowId: l.flow.id, nodeIds: l.path, influxNode: l.influxNode }));
       return out;
     }),
   );

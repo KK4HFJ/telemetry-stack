@@ -31,35 +31,52 @@ export async function checkPipeline(c: Clients, p: Pipeline, listenSeconds: numb
 }
 
 async function checkMqtt(c: Clients, p: Pipeline, listenSeconds: number): Promise<StageResult> {
-  if (!p.topic) return { stage: "mqtt", status: "skipped", detail: "No MQTT topic known: no Node-RED flow feeds this measurement." };
+  const topics = [...new Set(p.inputs?.length ? p.inputs.map((x) => x.topic) : p.topic ? [p.topic] : [])];
+  if (!topics.length) return { stage: "mqtt", status: "skipped", detail: "No MQTT topic known: no Node-RED flow feeds this measurement." };
   if (!c.cfg.mqtt) return { stage: "mqtt", status: "skipped", detail: "MQTT not configured (MQTT_URL)." };
   if (listenSeconds <= 0) return { stage: "mqtt", status: "skipped", detail: "listen_s is 0." };
-  try {
-    const msgs = await listen(c.cfg.mqtt, p.topic, listenSeconds * 1000, 20);
-    const live = msgs.filter((m) => !m.retained);
-    if (live.length) {
-      return { stage: "mqtt", status: "ok", detail: `${live.length} live message(s) on ${p.topic} in ${listenSeconds}s. Last: ${live[live.length - 1].payload.slice(0, 120)}` };
+  const mqttCfg = c.cfg.mqtt;
+  // All inputs are listened to at the same time, so several topics take no longer than one.
+  const results = await Promise.all(topics.map(async (topic) => {
+    try {
+      const msgs = await listen(mqttCfg, topic, listenSeconds * 1000, 20);
+      return { topic, msgs, error: undefined as string | undefined };
+    } catch (e) {
+      return { topic, msgs: [] as Awaited<ReturnType<typeof listen>>, error: errMsg(e) };
     }
-    if (msgs.length) {
-      return { stage: "mqtt", status: "warn", detail: `Only retained message(s) on ${p.topic} in ${listenSeconds}s; the publisher may be offline, or it publishes less often than every ${listenSeconds}s. Retained: ${msgs[0].payload.slice(0, 120)}` };
-    }
-    return { stage: "mqtt", status: "warn", detail: `Nothing on ${p.topic} in ${listenSeconds}s. The device may be offline, or it publishes less often than that.` };
-  } catch (e) {
-    return { stage: "mqtt", status: "fail", detail: errMsg(e) };
+  }));
+  const parts: string[] = [];
+  let anyLive = false, anyRetained = false, allFailed = true;
+  for (const r of results) {
+    if (r.error) { parts.push(`${r.topic}: ${r.error}`); continue; }
+    allFailed = false;
+    const live = r.msgs.filter((m) => !m.retained);
+    if (live.length) { anyLive = true; parts.push(`${live.length} live message(s) on ${r.topic}. Last: ${live[live.length - 1].payload.slice(0, 120)}`); }
+    else if (r.msgs.length) { anyRetained = true; parts.push(`only retained on ${r.topic}: ${r.msgs[0].payload.slice(0, 120)}`); }
+    else parts.push(`nothing on ${r.topic}`);
   }
+  const span = ` (${listenSeconds}s)`;
+  if (allFailed) return { stage: "mqtt", status: "fail", detail: parts.join("; ") };
+  if (anyLive) return { stage: "mqtt", status: "ok", detail: parts.join("; ") + span };
+  if (anyRetained) return { stage: "mqtt", status: "warn", detail: `${parts.join("; ")}${span}. The publisher may be offline, or it publishes less often than every ${listenSeconds}s.` };
+  return { stage: "mqtt", status: "warn", detail: `${parts.join("; ")}${span}. The device may be offline, or it publishes less often than that.` };
 }
 
 function checkNodeRed(c: Clients, p: Pipeline): StageResult {
   if (!c.nodered) return { stage: "node-red", status: "skipped", detail: "Node-RED not configured (NODERED_URL)." };
-  const l = p._link;
-  if (!l) return { stage: "node-red", status: "skipped", detail: "No Node-RED flow writes this measurement." };
-  if (l.flow.disabled) return { stage: "node-red", status: "fail", detail: `Flow tab "${l.flow.label}" is disabled.` };
-  if (l.disabledLabels.length) return { stage: "node-red", status: "fail", detail: `Disabled node(s) on the path: ${l.disabledLabels.join(", ")}.` };
-  return {
-    stage: "node-red",
-    status: "ok",
-    detail: `Flow "${l.flow.label}": mqtt in (${l.topic}) → ${l.path.length - 2} node(s) → ${l.influxNode.type} (${l.measurement || "msg.measurement"}). All enabled. Runtime node errors aren't visible through the Admin API; check the Node-RED debug sidebar if data stops here.`,
-  };
+  const links = p._links?.length ? p._links : p._link ? [p._link] : [];
+  if (!links.length) return { stage: "node-red", status: "skipped", detail: "No Node-RED flow writes this measurement." };
+  const broken: string[] = [];
+  const okPaths: string[] = [];
+  for (const l of links) {
+    if (l.flow.disabled) broken.push(`flow tab "${l.flow.label}" is disabled (input ${l.topic})`);
+    else if (l.disabledLabels.length) broken.push(`disabled node(s) on the ${l.topic} path: ${l.disabledLabels.join(", ")}`);
+    else okPaths.push(`"${l.flow.label}": mqtt in (${l.topic}) → ${l.path.length - 2} node(s) → ${l.influxNode.type} (${l.measurement || "msg.measurement"})`);
+  }
+  const tail = " Runtime node errors aren't visible through the Admin API; check the Node-RED debug sidebar if data stops here.";
+  if (broken.length && !okPaths.length) return { stage: "node-red", status: "fail", detail: `${broken.join("; ")}.` };
+  if (broken.length) return { stage: "node-red", status: "warn", detail: `${okPaths.length} of ${links.length} path(s) enabled. Broken: ${broken.join("; ")}.${tail}` };
+  return { stage: "node-red", status: "ok", detail: `${okPaths.length === 1 ? "Flow " : `${okPaths.length} paths, all enabled: `}${okPaths.join("; ")}.${okPaths.length === 1 ? " All enabled." : ""}${tail}` };
 }
 
 function checkInflux(p: Pipeline): StageResult {
