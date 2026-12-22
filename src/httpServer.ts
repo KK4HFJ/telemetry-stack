@@ -4,6 +4,20 @@ import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/
 import type { Config } from "./config.js";
 import { createServer } from "./server.js";
 
+const LOOPBACK = new Set(["127.0.0.1", "::1", "localhost"]);
+
+/**
+ * Why HTTP mode may not start, or undefined if it may. Without a token anyone who can reach
+ * the port can read the pipelines, so that is allowed only on this computer.
+ */
+export function httpRefusal(host: string, token?: string): string | undefined {
+  if (token || LOOPBACK.has(host)) return undefined;
+  return (
+    `refusing to serve HTTP on ${host} without a token. Set TELEMETRY_HTTP_TOKEN, ` +
+    "or set TELEMETRY_HTTP_HOST=127.0.0.1 to serve this computer only."
+  );
+}
+
 /**
  * Serve MCP over Streamable HTTP at /mcp, stateless: every request gets a fresh
  * server and transport, so there's no session state to leak or expire.

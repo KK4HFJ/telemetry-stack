@@ -114,8 +114,9 @@ telemetry-mcp can also run as a service and serve MCP over Streamable HTTP:
 TELEMETRY_HTTP_PORT=3100 TELEMETRY_HTTP_TOKEN=<secret> node dist/index.js   # or: node dist/index.js --http
 ```
 
-The endpoint is `/mcp` (stateless; `GET /healthz` for health checks). With `TELEMETRY_HTTP_TOKEN` set,
-clients must send `Authorization: Bearer <secret>`.
+The endpoint is `/mcp` (stateless; `GET /healthz` for health checks). Clients
+must send `Authorization: Bearer <secret>`. Without `TELEMETRY_HTTP_TOKEN` it refuses to start, unless
+`TELEMETRY_HTTP_HOST` is `127.0.0.1`, `::1` or `localhost`.
 
 `pi-stack/` is a complete Raspberry Pi install (Mosquitto, Node-RED, InfluxDB, Grafana and telemetry-mcp in
 Docker, with logins, starter flows and a dashboard). Build the download with `scripts/make-package.sh`,

@@ -3,7 +3,7 @@ import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js"
 import { loadConfig } from "./config.js";
 import { loadEnvFile } from "./envfile.js";
 import { createServer } from "./server.js";
-import { startHttp } from "./httpServer.js";
+import { httpRefusal, startHttp } from "./httpServer.js";
 
 const VERSION = "0.2.0";
 const envFile = loadEnvFile();
@@ -21,7 +21,12 @@ const httpPort = process.argv.includes("--http") || process.env.TELEMETRY_HTTP_P
 
 if (httpPort) {
   const host = process.env.TELEMETRY_HTTP_HOST ?? "0.0.0.0";
-  const token = process.env.TELEMETRY_HTTP_TOKEN || undefined;
+  const token = process.env.TELEMETRY_HTTP_TOKEN?.trim() || undefined;
+  const refusal = httpRefusal(host, token);
+  if (refusal) {
+    console.error(`telemetry-mcp: ${refusal}`);
+    process.exit(1);
+  }
   startHttp(cfg, httpPort, host, token);
   console.error(
     `telemetry-mcp ${VERSION} (read-only) listening on http://${host}:${httpPort}/mcp ${token ? "with bearer token" : "WITHOUT auth"} ${on}`,

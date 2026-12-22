@@ -111,7 +111,8 @@ TELEMETRY_HTTP_PORT=3100 TELEMETRY_HTTP_TOKEN=<a long secret> npx -y telemetry-m
 ```
 
 It serves MCP over Streamable HTTP at `/mcp` (stateless), with `GET /healthz` for health checks.
-With `TELEMETRY_HTTP_TOKEN` set, clients must send `Authorization: Bearer <secret>`:
+Clients must send `Authorization: Bearer <secret>`. Without `TELEMETRY_HTTP_TOKEN` it refuses to start,
+unless `TELEMETRY_HTTP_HOST` is `127.0.0.1`, `::1` or `localhost`:
 
 ```bash
 claude mcp add --transport http telemetry http://your-pi:3100/mcp --header "Authorization: Bearer YOUR-SECRET"
