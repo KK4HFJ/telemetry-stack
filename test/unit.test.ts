@@ -6,6 +6,7 @@ import { inferFlowLinks, panelsForMeasurement } from "../src/lineage.js";
 import { buildSensorFlux, toSeries, stats, thin, alignSeries } from "../src/query.js";
 import { verdict, type StageResult } from "../src/check.js";
 import { durationMs } from "../src/config.js";
+import { httpRefusal } from "../src/httpServer.js";
 import type { NrNode } from "../src/clients/nodered.js";
 import type { GrafanaDashboard } from "../src/clients/grafana.js";
 
@@ -274,4 +275,14 @@ test("several mqtt in nodes feeding one measurement make one pipeline with all i
   assert.deepEqual(p.inputs?.map((x) => x.topic), ["lab/door1/alarm/+", "lab/door1/+"], "duplicate topics collapse");
   assert.equal(p._links?.length, 3, "every flow path is kept for pipeline_check");
   assert.ok(p.notes.some((n) => n.startsWith("2 MQTT inputs")));
+});
+
+// ── HTTP mode ─────────────────────────────────────────────────────────────
+
+test("HTTP without a token is refused except on this computer", () => {
+  for (const host of ["0.0.0.0", "::", "192.168.1.10", "pi.local"]) {
+    assert.match(httpRefusal(host) ?? "", /TELEMETRY_HTTP_TOKEN/);
+    assert.equal(httpRefusal(host, "secret"), undefined);
+  }
+  for (const host of ["127.0.0.1", "::1", "localhost"]) assert.equal(httpRefusal(host), undefined);
 });
